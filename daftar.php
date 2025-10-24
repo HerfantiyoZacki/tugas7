@@ -1,16 +1,33 @@
 <?php
-// Inisialisasi variabel untuk menampung data
+// Inisialisasi variabel
 $nama_depan = '';
 $nama_belakang = '';
 $asal_kota = '';
+$umur = 0;
+$error_message = '';
+$is_submitted = false; // Status apakah form sudah disubmit
+$is_valid = false;     // Status apakah data valid (umur >= 10)
 
-// Cek apakah form sudah disubmit (tombol 'submit' ditekan)
+// Cek apakah form sudah disubmit
 if (isset($_POST['submit'])) {
-    // Ambil data dari form dan amankan dengan htmlspecialchars
-    // '??' adalah operator untuk memberikan nilai default jika data tidak ada
+    $is_submitted = true;
+    
+    // Ambil semua data dari form
     $nama_depan = htmlspecialchars($_POST['nama_depan'] ?? 'Data Kosong');
     $nama_belakang = htmlspecialchars($_POST['nama_belakang'] ?? 'Data Kosong');
     $asal_kota = htmlspecialchars($_POST['asal_kota'] ?? 'Data Kosong');
+    // Ubah umur menjadi integer
+    $umur = (int)($_POST['umur'] ?? 0);
+
+    // 4. VALIDASI UMUR: Minimal 10
+    if ($umur < 10) {
+        // Jika umur kurang dari 10, atur pesan error
+        $error_message = "Registrasi Gagal! Umur yang Anda masukkan ($umur) harus minimal 10.";
+        $is_valid = false;
+    } else {
+        // Jika umur valid (10 or more)
+        $is_valid = true;
+    }
 }
 ?>
 <!DOCTYPE html>
@@ -37,14 +54,13 @@ if (isset($_POST['submit'])) {
             padding: 30px;
             border-radius: 10px;
             box-shadow: 0 4px 8px rgba(0,0,0,0.1);
-            max-width: 600px;
+            max-width: 800px; /* Perlebar container */
             width: 100%;
         }
-        h1{
+        h1, h3{
             text-align: center;
             color: #333;
-            margin-bottom: 30px;
-            font-size: 28px;
+            margin-bottom: 20px;
         }
         .success-message{
             background-color: #d4edda;
@@ -78,11 +94,25 @@ if (isset($_POST['submit'])) {
             background-color: #f8f9fa;
             font-weight: bold;
             color: #333;
-            width: 30%;
+            width: 25%;
         }
-        td{
-            color: #666;
+        /* Style untuk tabel looping */
+        .loop-table-container {
+            max-height: 400px; /* Batasi tinggi tabel agar tidak terlalu panjang */
+            overflow-y: auto; /* Tambahkan scrollbar jika tabelnya panjang */
+            border: 1px solid #ddd;
         }
+        .loop-table th {
+            width: auto; /* Atur ulang lebar kolom untuk tabel ini */
+            background-color: #e9ecef;
+            position: sticky; /* Buat header tabel tetap terlihat saat scroll */
+            top: 0;
+        }
+        .loop-table td {
+             text-align: center;
+        }
+        .loop-table th:first-child { width: 10%; } /* Kolom No. */
+        
         .back-button{
             text-align: center;
             margin-top: 20px;
@@ -105,11 +135,12 @@ if (isset($_POST['submit'])) {
     <div class="container">
         <h1>Data Registrasi User</h1>
         
-        <?php if (isset($_POST['submit'])): ?>
+        <?php if ($is_submitted && $is_valid): ?>
             <div class="success-message">
                 Registrasi Berhasil!
             </div>
             
+            <h3>Data Ringkasan Anda:</h3>
             <table>
                 <tr>
                     <th>Nama Depan</th>
@@ -123,12 +154,63 @@ if (isset($_POST['submit'])) {
                     <th>Asal Kota</th>
                     <td><?php echo $asal_kota; ?></td>
                 </tr>
+                <tr>
+                    <th>Umur</th>
+                    <td><?php echo $umur; ?></td>
+                </tr>
             </table>
 
+            <hr style="margin: 30px 0;">
+
+            <h3>Tabel Data User (<?php echo $umur; ?> baris)</h3>
+            
+            <div class="loop-table-container">
+                <table class="loop-table">
+                    <thead>
+                        <tr>
+                            <th style="width: 10%;">No.</th>
+                            <th>Nama Depan</th>
+                            <th>Nama Belakang</th>
+                            <th>Asal Kota</th>
+                            <th>Umur</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php
+                        for ($i = 1; $i <= $umur; $i++) {
+                            // Skip jika $i adalah 7, ATAU 13, ATAU genap ($i % 2 == 0)
+                            if ($i == 7 || $i == 13 || $i % 2 == 0) {
+                                continue; // Skip iterasi ini dan lanjut ke $i berikutnya
+                            }
+                            // -------------------------
+                            
+                            // Tampilkan baris tabel (Hanya baris ganjil yang akan lolos)
+                            echo "<tr>";
+                            echo "<td>$i</td>";
+                            echo "<td>$nama_depan</td>";
+                            echo "<td>$nama_belakang</td>";
+                            echo "<td>$asal_kota</td>";
+                            echo "<td>$umur</td>";
+                            echo "</tr>";
+                        }
+                        ?>
+                    </tbody>
+                </table>
+            </div>
+            
             <div class="back-button">
                 <a href="index.html">Kembali ke Form Registrasi</a>
             </div>
 
+        <?php elseif ($is_submitted && !$is_valid): ?>
+            <div class="error-message">
+                <h3>Error: Validasi Gagal</h3>
+                <p><?php echo $error_message; ?></p>
+                <div class="back-button">
+                    <a href="index.html">Kembali ke Form Registrasi</a>
+                </div>
+            </div>
+            
         <?php else: ?>
             <div class="error-message">
                 <h3>Error: Data tidak ditemukan</h3>
